@@ -1,0 +1,31 @@
+name: sbt's downloads
+description: >-
+  Keeps what sbt downloads between the runs and fetches the build's dependencies. Maven Central answers with HTTP 429
+  when many jobs fetch everything at once (2026-12-13, the pushes of the 1.1.0 release).
+inputs:
+  project:
+    description: The folder of the build.
+    default: '.'
+runs:
+  using: composite
+  steps:
+    # The key leaves version.sbt out, and an older cache is better than none: setup-graalvm's own cache has neither, so
+    # that every job of a release started with an empty one.
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.sbt/boot
+          ~/.cache/coursier
+          ~/AppData/Local/Coursier/Cache
+        key: downloads-${{ runner.os }}-${{ hashFiles(format('{0}/build.sbt', inputs.project), format('{0}/project/*.sbt', inputs.project), format('{0}/project/build.properties', inputs.project)) }}
+        restore-keys: downloads-${{ runner.os }}-
+
+    # The tries after a 429 get what the earlier ones did not.
+    - shell: bash
+      working-directory: ${{ inputs.project }}
+      run: |
+        for pause in 60 120 240 0; do
+          sbt --server -batch update && exit 0
+          sleep $pause
+        done
+        exit 1

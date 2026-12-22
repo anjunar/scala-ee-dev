@@ -1,0 +1,68 @@
+# Continuous integration of the checks the README lists under "Building from source" (Windows and Linux). Toolchain and
+# steps as in Scala EE CDI's CI; Scala EE Dev depends on no other member of the family.
+name: CI
+
+on:
+  push:
+    # Branches only: a release's tag names a commit that its branch has checked already.
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch ends the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Tests and scripted tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      # The runner image's Git for Windows (2.56.1.windows.2) no longer brings unzip, which setup-sbt calls on Windows
+      # (sbt/setup-sbt#170, 2026-12-10). Windows' own tar, which reads zip archives, stands in for it; remove the step once
+      # setup-sbt does without unzip (its pull request 171).
+      - name: unzip for setup-sbt (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          if command -v unzip > /dev/null; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/unzip"
+          printf '%s\n' '#!/usr/bin/env bash' '# unzip -o <archive> -d <directory>' '"$SYSTEMROOT/System32/tar.exe" -xf "$2" -C "$4"' > "$RUNNER_TEMP/unzip/unzip"
+          chmod +x "$RUNNER_TEMP/unzip/unzip"
+          echo "$RUNNER_TEMP\\unzip" >> "$GITHUB_PATH"
+
+      - name: sbt launcher
+        uses: sbt/setup-sbt@v1
+        with:
+          sbt-runner-version: 2.1.2
+          disk-cache: false
+
+      - name: sbt's downloads
+        uses: ./.github/actions/sbt-downloads
+
+      - name: Tests (the front and the session, with real sockets and processes)
+        run: sbt --server -batch sbtScalaEeDev/testFull
+
+      - name: Scripted tests (the published plug-in in a build of its own)
+        if: ${{ !cancelled() }}
+        run: sbt --server -batch sbtScalaEeDev/scripted

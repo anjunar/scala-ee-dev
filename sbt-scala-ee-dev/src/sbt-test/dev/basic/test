@@ -1,0 +1,61 @@
+# The first round starts the server, with the port in PORT and the variables of run.
+> app/devUpdate
+> expectPage Hello Ada first
+> expectFailure
+> rememberProcess
+
+# A round without a change, and one that changes only the page, leave the server alone.
+> app/devUpdate
+$ copy-file changes/text.txt text.txt
+> app/devUpdate
+> expectPage Hello Ada second
+> expectProcess same
+
+# A change in a module below starts it again.
+$ copy-file changes/Bob.scala lib/src/main/scala/Words.scala
+> app/devUpdate
+> expectPage Hello Bob
+> expectProcess other
+> expectNoProcess
+> rememberProcess
+
+# An error of the compiler: the page hears of it, the server before goes on.
+$ copy-file changes/Broken.scala lib/src/main/scala/Words.scala
+-> app/devUpdate
+> expectPage Hello Bob
+> expectFailure nobody Words.scala
+> expectProcess same
+$ copy-file changes/Bob.scala lib/src/main/scala/Words.scala
+> app/devUpdate
+> expectFailure
+> expectProcess same
+
+# A check that fails: the new version runs all the same, and the page hears of the failure.
+$ copy-file changes/Ada.scala lib/src/main/scala/Words.scala
+$ touch reject.txt
+-> app/devUpdate
+> expectPage Hello Ada
+> expectFailure rejects
+$ delete reject.txt
+$ copy-file changes/Bob.scala lib/src/main/scala/Words.scala
+> app/devUpdate
+> expectPage Hello Bob
+> expectFailure
+
+# Class directories instead of JARs: their names do not change with their content. The changed build ends the session.
+> set ThisBuild / exportJars := false
+> expectNoProcess
+> app/devUpdate
+> rememberProcess
+$ copy-file changes/Cat.scala lib/src/main/scala/Words.scala
+> app/devUpdate
+> expectPage Hello Cat
+> expectProcess other
+> rememberProcess
+
+# The end of the build is the end of the server.
+> reload
+> expectNoProcess
+
+# A project that has no plug-in.
+-> dev lib
