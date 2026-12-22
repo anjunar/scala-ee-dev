@@ -143,8 +143,9 @@ private[sbt] final class DevFront(host: String, port: Int, server: () => Either[
             val upgrade = request("Upgrade").isDefined
             val sent    =
               if upgrade then request
+              // Nothing compressed: a page gets a script, and the rest is not worth the server's time on this computer.
               else if page then request.without("Accept-Encoding", "If-None-Match", "If-Modified-Since").set("Connection", "close")
-              else request.set("Connection", "close")
+              else request.without("Accept-Encoding").set("Connection", "close")
             sent.write(upstream.getOutputStream)
             val body = Thread.ofVirtual().start(() => sendBody(in, upstream, upgrade))
             respond(BufferedInputStream(upstream.getInputStream), out, page, version)

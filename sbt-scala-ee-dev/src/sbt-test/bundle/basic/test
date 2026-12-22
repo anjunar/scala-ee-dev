@@ -1,0 +1,26 @@
+# The program in full, minified, and what lies beside it.
+> client/bundle
+$ exists dist/index.html dist/index.html.br dist/index.html.gz dist/old.css dist/js/main.js dist/js/main.js.br dist/js/main.js.gz
+$ absent dist/old.css.br dist/js/main.js.map
+> checkProgram
+
+# Again after a change, without what is gone. A file of others stays.
+$ delete public/old.css
+$ touch dist/other.txt
+$ copy-file changes/Main.scala client/src/main/scala/Main.scala
+> client/bundle
+$ absent dist/old.css
+$ exists dist/other.txt dist/index.html
+> checkProgram
+
+# A limit it keeps, and one it does not.
+> set client / bundleLimit := Some(100_000)
+> client/bundle
+> set client / bundleLimit := Some(1_000)
+-> client/bundle
+
+# A program from elsewhere, not minified; and a module without any.
+> plain/bundle
+$ must-mirror scripts/app.js plain-dist/app.js
+$ exists plain-dist/app.js.br plain-dist/app.js.gz
+-> none/bundle

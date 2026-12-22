@@ -1,14 +1,16 @@
 // Scala EE Dev: root build.
 //
 // Layout
-//   sbt-scala-ee-dev/   the sbt 2 plug-in: `sbt dev` builds, starts the server, watches the sources and reloads the
-//                       browser. It depends on sbt and the JDK alone, on no other member of the family, so that it also
-//                       serves an application that uses only some of them.
+//   sbt-scala-ee-dev/   the sbt 2 plug-ins: `sbt dev` builds, starts the server, watches the sources and reloads the
+//                       browser; `sbt client/bundle` writes what a browser loads in production. They depend on sbt and
+//                       the JDK alone, on no other member of the family, so that they also serve an application that uses
+//                       only some of them.
 //
 // Checks
 //   sbtScalaEeDev/testFull   the front (HTTP, WebSocket, the script in the page) and the session, against real sockets
-//                            and real processes
-//   sbtScalaEeDev/scripted   the published plug-in in builds of its own (src/sbt-test)
+//                            and real processes; the bundle's files
+//   sbtScalaEeDev/scripted   the published plug-ins in builds of their own (src/sbt-test): dev/basic; bundle/basic with
+//                            Scala.js, esbuild and Brotli
 
 import com.jsuereth.sbtpgp.PgpKeys.gpgCommand
 
@@ -17,7 +19,7 @@ ThisBuild / organizationName     := "Anjunar"
 ThisBuild / organizationHomepage := Some(uri("https://github.com/anjunar"))
 // The metadata of the published POMs, as in the siblings: MIT, the owner's choice for every member of the family. No
 // e-mail address is published.
-ThisBuild / description   := "Scala EE Dev: one sbt command that builds, starts the server and reloads the browser."
+ThisBuild / description   := "Scala EE Dev: sbt dev builds, starts the server and reloads the browser; sbt bundle minifies and compresses for production."
 ThisBuild / homepage      := Some(uri("https://github.com/anjunar/scala-ee-dev"))
 ThisBuild / scmInfo       := Some(ScmInfo(uri("https://github.com/anjunar/scala-ee-dev"), "scm:git:https://github.com/anjunar/scala-ee-dev.git"))
 ThisBuild / developers    := List(Developer("anjunar", "Patrick Bittner", "", uri("https://github.com/anjunar")))
@@ -48,7 +50,12 @@ lazy val sbtScalaEeDev = project
   .enablePlugins(SbtPlugin)
   .settings(
     name                 := "sbt-scala-ee-dev",
-    libraryDependencies  += "org.scalameta" %% "munit" % "1.2.0" % Test,
+    libraryDependencies  ++= Seq(
+      "org.scalameta" %% "munit" % "1.2.0" % Test,
+      // For BrotliTool, which `bundle` runs in a JVM of its own. The plug-in downloads it then, with the native library of
+      // the platform, and in the same version (ScalaEeBundlePlugin): sbt itself never loads it.
+      "com.aayushatharva.brotli4j" % "brotli4j" % "1.24.0" % Provided
+    ),
     Test / fork          := true,
     // Each test build gets a private, empty action cache, so that no earlier run's state is restored instead of built.
     scriptedLaunchOpts ++= Seq(

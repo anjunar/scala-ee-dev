@@ -63,6 +63,6 @@ jobs:
       - name: Tests (the front and the session, with real sockets and processes)
         run: sbt --server -batch sbtScalaEeDev/testFull
 
-      - name: Scripted tests (the published plug-in in a build of its own)
+      - name: Scripted tests (the published plug-ins in builds of their own)
         if: ${{ !cancelled() }}
         run: sbt --server -batch sbtScalaEeDev/scripted

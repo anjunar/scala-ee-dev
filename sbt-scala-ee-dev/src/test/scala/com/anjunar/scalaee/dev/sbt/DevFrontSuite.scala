@@ -55,7 +55,7 @@ class DevFrontSuite extends munit.FunSuite:
       val answer = Wire.ask(front.localPort, "GET /part", "Accept" -> "text/html", "Sec-Fetch-Dest" -> "empty", "Accept-Encoding" -> "br")()
       assertEquals(answer.body, "Hi")
       assertEquals(answer.head("Content-Length"), Some("2"))
-      assertEquals(backend.requests.take()("Accept-Encoding"), Some("br"))
+      assertEquals(backend.requests.take()("Accept-Encoding"), None, "nobody waits for the server to compress")
     }
     before("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\nContent-Length: 2\r\n\r\nxx") { (front, _) =>
       assertEquals(Wire.page(front.localPort).body, "xx")

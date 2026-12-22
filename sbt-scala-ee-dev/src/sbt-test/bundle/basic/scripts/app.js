@@ -1,0 +1,10 @@
+// line 1 of a script, which stays as it is written
+// line 2 of a script, which stays as it is written
+// line 3 of a script, which stays as it is written
+// line 4 of a script, which stays as it is written
+// line 5 of a script, which stays as it is written
+// line 6 of a script, which stays as it is written
+// line 7 of a script, which stays as it is written
+// line 8 of a script, which stays as it is written
+// line 9 of a script, which stays as it is written
+// line 10 of a script, which stays as it is written
