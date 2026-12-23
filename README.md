@@ -18,7 +18,7 @@ The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](h
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-dev" % "1.2.0-SNAPSHOT")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-dev" % "1.2.0")
 
 // build.sbt: the module that holds the server
 lazy val server = project
@@ -31,8 +31,7 @@ lazy val server = project
   )
 ```
 
-It needs sbt 2.1; it is built and checked on JDK 25. The version is not released yet: `sbt sbtScalaEeDev/publishLocal`
-in this repository puts its snapshot into the local Ivy repository.
+It needs sbt 2.1; it is built and checked on JDK 25.
 
 The server has to read its port from the environment:
 
