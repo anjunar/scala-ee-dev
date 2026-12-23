@@ -1,2 +1,2 @@
 object Words:
-  def name = "Bob"
+  def name = "Bobby"

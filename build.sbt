@@ -43,7 +43,12 @@ ThisBuild / scalacOptions ++= Seq("-deprecation", "-feature", "-unchecked")
 lazy val root = project
   .in(file("."))
   .aggregate(sbtScalaEeDev)
-  .settings(name := "scala-ee-dev-root", publish / skip := true)
+  .settings(
+    name := "scala-ee-dev-root",
+    publish / skip := true,
+    // Stages signed for Maven Central, where scripts/publish-central.ps1 brings the bundle to: for the owner only.
+    addCommandAlias("publishAllSigned", ";sbtScalaEeDev/publishSigned")
+  )
 
 lazy val sbtScalaEeDev = project
   .in(file("sbt-scala-ee-dev"))

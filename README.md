@@ -89,6 +89,9 @@ a free port of its own.
 * Every answer gets `Cache-Control: no-store`, because a program that is linked again keeps its address, and the server is
   told that the browser accepts nothing compressed. Neither is therefore to be tested under `sbt dev`.
 * A change of `build.sbt` or `project/` loads the build again and goes on.
+* On Windows, sbt 2.1.2 can miss a change that goes back to an earlier version and forth again: classes that come from its
+  cache all have the same date, and one of the same size counts as unchanged. `sbt run` has the same fault. Any other change
+  to the file helps.
 
 ## How long a change takes
 

@@ -11,7 +11,8 @@ $ copy-file changes/text.txt text.txt
 > expectPage Hello Ada second
 > expectProcess same
 
-# A change in a module below starts it again.
+# A change in a module below starts it again. The names have different lengths: sbt 2.1.2 on Windows takes a class of the same
+# size for the one before, once both have come from its cache (README, "How it works").
 $ copy-file changes/Bob.scala lib/src/main/scala/Words.scala
 > app/devUpdate
 > expectPage Hello Bob
