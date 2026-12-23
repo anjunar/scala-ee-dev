@@ -89,6 +89,16 @@ class DevFrontSuite extends munit.FunSuite:
     }
   }
 
+  test("a server that breaks off is told of, whatever is left of its answer") {
+    Using.Manager { use =>
+      val backend = use(Backend((_, _, client) => client.getOutputStream.write("HTTP/1.1 413 Content Too Large\r\nContent-Length: 3\r\n\r\nBig".getBytes(ISO_8859_1))))
+      val front   = use(DevFront("127.0.0.1", 0, () => Right(backend.port), start))
+      val bytes   = new Array[Byte](3000000)
+      val answer  = Wire.ask(front.localPort, "POST /upload", "Content-Length" -> bytes.length.toString)(bytes)
+      assert(Set(413, 503)(answer.code), answer.toString)
+    }.get
+  }
+
   test("a connection that changes its protocol passes both ways") {
     Using.Manager { use =>
       val backend = use(Backend { (_, in, client) =>

@@ -15,7 +15,7 @@ import scala.util.control.NonFatal
   * a port of its own, and adds one script to each page. While that server starts again, requests wait here, so that no
   * reload meets a closed port.
   *
-  * Each connection carries one request, on a virtual thread. The body of a request and of a response pass as they are,
+  * Each connection carries one request, on a thread of its own. The body of a request and of a response pass as they are,
   * so that uploads, server-sent events and WebSocket connections work; only a page is decoded, to add the script behind
   * it. Two header fields change: `Connection`, and `Cache-Control`, which becomes `no-store`, because a program that is
   * linked again keeps its address.
@@ -33,11 +33,11 @@ private[sbt] final class DevFront(host: String, port: Int, server: () => Either[
 
   @volatile private var status = first
 
-  Thread.ofVirtual().name("scala-ee-dev-front").start { () =>
+  thread("scala-ee-dev-front") {
     try
       while true do
         val client = socket.accept()
-        Thread.ofVirtual().name("scala-ee-dev-request").start(() => serve(client))
+        thread("scala-ee-dev-request")(serve(client))
     catch case _: IOException => () // closed
   }
 
@@ -99,7 +99,7 @@ private[sbt] final class DevFront(host: String, port: Int, server: () => Either[
     val queue = LinkedBlockingQueue[Status]()
     val me    = Thread.currentThread
     // What the page sends is its leave: the stream ends, or a close frame comes.
-    Thread.ofVirtual().start { () =>
+    thread("scala-ee-dev-leave") {
       try in.read()
       catch case _: IOException => ()
       me.interrupt()
@@ -147,8 +147,10 @@ private[sbt] final class DevFront(host: String, port: Int, server: () => Either[
               else if page then request.without("Accept-Encoding", "If-None-Match", "If-Modified-Since").set("Connection", "close")
               else request.without("Accept-Encoding").set("Connection", "close")
             sent.write(upstream.getOutputStream)
-            val body = Thread.ofVirtual().start(() => sendBody(in, upstream, upgrade))
-            respond(BufferedInputStream(upstream.getInputStream), out, page, version)
+            val body = thread("scala-ee-dev-body")(sendBody(in, upstream, upgrade))
+            // A server that closes with a part of the request unread resets the connection: what came of its answer counts.
+            try respond(BufferedInputStream(upstream.getInputStream), out, page, version)
+            catch case _: IOException => ()
             // The answer ends before the connection does: closing with a part of the request unread would take it back.
             client.shutdownOutput()
             body.join(java.time.Duration.ofSeconds(1))
@@ -169,7 +171,8 @@ private[sbt] final class DevFront(host: String, port: Int, server: () => Either[
     catch case _: IOException => ()
 
   private def respond(from: InputStream, out: OutputStream, page: Boolean, version: String): Unit =
-    Head.read(from) match
+    val answered = try Head.read(from) catch case _: IOException => None // reset, and Windows forgets then what had come
+    answered match
       case None       => unavailable(out, page, Failure("The server gave no answer", "It closed the connection. Its output is in the terminal."))
       case Some(head) =>
         val code = head.start.split(' ').lift(1).flatMap(_.toIntOption).getOrElse(0)
@@ -240,6 +243,11 @@ private[sbt] object DevFront:
 
   private val script: String =
     Using.resource(getClass.getResourceAsStream("client.js"))(in => String(in.readAllBytes(), UTF_8))
+
+  /** Not a virtual thread: on Windows, one that writes to a socket another one reads from is not always woken again (JDK 25),
+    * and an upload stood still. A browser has six connections, and one more for each tab.
+    */
+  private def thread(name: String)(body: => Unit): Thread = Thread.ofPlatform().daemon().name(name).start(() => body)
 
   private def open(host: String, port: Int): ServerSocket =
     val socket = new ServerSocket

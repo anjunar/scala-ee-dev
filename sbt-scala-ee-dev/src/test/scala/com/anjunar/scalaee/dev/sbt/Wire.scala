@@ -1,6 +1,6 @@
 package com.anjunar.scalaee.dev.sbt
 
-import java.io.{BufferedInputStream, IOException, InputStream}
+import java.io.{BufferedInputStream, IOException, InputStream, OutputStream}
 import java.net.{InetAddress, ServerSocket, Socket}
 import java.nio.charset.StandardCharsets.{ISO_8859_1, UTF_8}
 import java.util.concurrent.LinkedBlockingQueue
@@ -40,11 +40,11 @@ final class Backend(answer: (Head, InputStream, Socket) => Unit) extends AutoClo
 
   val port: Int = socket.getLocalPort
 
-  Thread.ofVirtual().start { () =>
+  Backend.thread {
     try
       while true do
         val client = socket.accept()
-        Thread.ofVirtual().start { () =>
+        Backend.thread {
           Using.resource(client) { _ =>
             val in = BufferedInputStream(client.getInputStream)
             Head.read(in).foreach { head =>
@@ -60,8 +60,14 @@ final class Backend(answer: (Head, InputStream, Socket) => Unit) extends AutoClo
 
 object Backend:
 
-  /** Answers with the same bytes whatever the request is. */
-  def fixed(answer: String): Backend = Backend { (_, _, client) =>
+  private def thread(body: => Unit): Unit =
+    val _ = Thread.ofPlatform().daemon().start(() => body)
+
+  /** Answers with the same bytes whatever the request is, and leaves as servers do: a connection that is closed with a part
+    * of the request unread is reset, and the answer may be lost.
+    */
+  def fixed(answer: String): Backend = Backend { (_, in, client) =>
     client.getOutputStream.write(answer.getBytes(ISO_8859_1))
-    client.getOutputStream.flush()
+    client.shutdownOutput()
+    val _ = in.transferTo(OutputStream.nullOutputStream)
   }
