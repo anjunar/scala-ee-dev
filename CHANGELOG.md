@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0 (2026-12-28)
+
+- Align the development and bundling sbt plugins with the Scala EE 2.0 release.
+
 ## 1.2.0 (2026-12-23)
 
 The first version, numbered with the family: `sbt dev` builds an application, starts its server, watches the sources,
