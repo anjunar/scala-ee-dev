@@ -18,7 +18,7 @@ The family's entry on GitHub, with a link to every library: [anjunar/scala-ee](h
 
 ```scala
 // project/plugins.sbt
-addSbtPlugin("com.anjunar" % "sbt-scala-ee-dev" % "1.2.0")
+addSbtPlugin("com.anjunar" % "sbt-scala-ee-dev" % "2.0.0")
 
 // build.sbt: the module that holds the server
 lazy val server = project
